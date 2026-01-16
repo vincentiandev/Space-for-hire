@@ -1,0 +1,730 @@
+import React, { useState, useEffect } from 'react';
+
+const App = () => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedFilters, setSelectedFilters] = useState({
+    priceRange: [0, 300],
+    capacity: '',
+    spaceType: '',
+    eventCategory: ''
+  });
+  const [showAddSpaceForm, setShowAddSpaceForm] = useState(false);
+  const [venues, setVenues] = useState([]);
+  const [newVenue, setNewVenue] = useState({
+    name: '',
+    type: '',
+    pricePerHour: '',
+    capacity: '',
+    location: '',
+    amenities: [],
+    description: '',
+    photos: [],
+    eventCategories: []
+  });
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [bookingModal, setBookingModal] = useState(null);
+
+  // Mock data for venues with realistic structure
+  const initialVenues = [
+    {
+      id: 1,
+      name: "St. Mary's Community Hall",
+      type: "Church Hall",
+      photos: ["https://placehold.co/600x400/4f46e5/ffffff?text=Church+Hall"],
+      rating: 4.8,
+      reviews: 42,
+      pricePerHour: 75,
+      capacity: 120,
+      location: "Downtown, Austin",
+      amenities: ["Kitchen", "Parking", "Wheelchair Access"],
+      availability: "Available today",
+      description: "Beautiful historic church hall perfect for weddings and community events.",
+      eventCategories: ["Wedding", "Religious", "Community", "Funeral"]
+    },
+    {
+      id: 2,
+      name: "Riverside Event Center",
+      type: "Banquet Hall",
+      photos: ["https://placehold.co/600x400/ec4899/ffffff?text=Banquet+Hall"],
+      rating: 4.9,
+      reviews: 87,
+      pricePerHour: 120,
+      capacity: 200,
+      location: "South Congress, Austin",
+      amenities: ["AV Equipment", "Outdoor Space", "Bar", "Sound System"],
+      availability: "Available tomorrow",
+      description: "Modern event center with stunning river views.",
+      eventCategories: ["Wedding", "Corporate", "Birthday", "Graduation"]
+    },
+    {
+      id: 3,
+      name: "Kids Fun Zone Party Room",
+      type: "Community Center",
+      photos: ["https://placehold.co/600x400/f59e0b/ffffff?text=Kids+Party"],
+      rating: 4.7,
+      reviews: 56,
+      pricePerHour: 45,
+      capacity: 30,
+      location: "North Austin",
+      amenities: ["Play Area", "Kitchen", "Parking", "Sound System"],
+      availability: "Available this weekend",
+      description: "Perfect colorful space for children's birthday parties and family gatherings.",
+      eventCategories: ["Kids", "Birthday", "Family", "Fun"]
+    }
+  ];
+
+  const spaceTypes = ["Church Hall", "Banquet Hall", "Private Club", "Gallery", "Community Center", "Other"];
+  const amenitiesList = ["Kitchen", "Parking", "Wheelchair Access", "AV Equipment", "Outdoor Space", "Bar", "Garden", "Sound System", "Natural Light", "WiFi", "Coffee Bar", "Play Area", "Stage"];
+  const eventCategories = ["Wedding", "Birthday", "Corporate", "Religious", "Community", "Funeral", "Graduation", "Kids", "Family", "Fun", "Photoshoot", "Meeting"];
+
+  useEffect(() => {
+    setVenues(initialVenues);
+  }, []);
+
+  const handleFilterChange = (filterType, value) => {
+    setSelectedFilters(prev => ({ ...prev, [filterType]: value }));
+  };
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setPhotoFile(file);
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setPhotoPreview(event.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const addPhotoToVenue = () => {
+    if (photoPreview && !newVenue.photos.includes(photoPreview)) {
+      setNewVenue(prev => ({
+        ...prev,
+        photos: [...prev.photos, photoPreview]
+      }));
+      setPhotoFile(null);
+      setPhotoPreview('');
+    }
+  };
+
+  const removePhoto = (indexToRemove) => {
+    setNewVenue(prev => ({
+      ...prev,
+      photos: prev.photos.filter((_, index) => index !== indexToRemove)
+    }));
+  };
+
+  const toggleEventCategory = (category) => {
+    setNewVenue(prev => ({
+      ...prev,
+      eventCategories: prev.eventCategories.includes(category)
+        ? prev.eventCategories.filter(c => c !== category)
+        : [...prev.eventCategories, category]
+    }));
+  };
+
+  const handleAddVenue = (e) => {
+    e.preventDefault();
+    if (!newVenue.name || !newVenue.type || !newVenue.pricePerHour || !newVenue.capacity || !newVenue.location) {
+      alert('Please fill in all required fields');
+      return;
+    }
+
+    const venueToAdd = {
+      id: venues.length + 1,
+      name: newVenue.name,
+      type: newVenue.type,
+      photos: newVenue.photos.length > 0 ? newVenue.photos : [`https://placehold.co/600x400/6366f1/ffffff?text=${encodeURIComponent(newVenue.name.substring(0, 15))}`],
+      rating: 0,
+      reviews: 0,
+      pricePerHour: parseInt(newVenue.pricePerHour),
+      capacity: parseInt(newVenue.capacity),
+      location: newVenue.location,
+      amenities: newVenue.amenities,
+      availability: "Available soon",
+      description: newVenue.description || `Beautiful ${newVenue.type.toLowerCase()} perfect for your special events.`,
+      eventCategories: newVenue.eventCategories.length > 0 ? newVenue.eventCategories : ["General"]
+    };
+
+    setVenues(prev => [...prev, venueToAdd]);
+    setNewVenue({
+      name: '',
+      type: '',
+      pricePerHour: '',
+      capacity: '',
+      location: '',
+      amenities: [],
+      description: '',
+      photos: [],
+      eventCategories: []
+    });
+    setShowAddSpaceForm(false);
+    alert('Your space has been added successfully!');
+  };
+
+  const handleBookNow = (venue) => {
+    setBookingModal(venue);
+  };
+
+  const handleBookingSubmit = (e) => {
+    e.preventDefault();
+    alert(`Booking request sent for ${bookingModal.name}! We'll contact you at writerjackrey@gmail.com or 0717005857 to confirm details.`);
+    setBookingModal(null);
+  };
+
+  const filteredVenues = venues.filter(venue => {
+    const matchesSearch = venue.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         venue.location.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCapacity = !selectedFilters.capacity || venue.capacity >= parseInt(selectedFilters.capacity);
+    const matchesPrice = venue.pricePerHour >= selectedFilters.priceRange[0] && 
+                        venue.pricePerHour <= selectedFilters.priceRange[1];
+    const matchesSpaceType = !selectedFilters.spaceType || venue.type === selectedFilters.spaceType;
+    const matchesEventCategory = !selectedFilters.eventCategory || 
+                               venue.eventCategories.includes(selectedFilters.eventCategory);
+    
+    return matchesSearch && matchesCapacity && matchesPrice && matchesSpaceType && matchesEventCategory;
+  });
+
+  const AddSpaceForm = () => {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+          <div className="p-6 border-b">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-800">List Your Space</h2>
+              <button 
+                onClick={() => setShowAddSpaceForm(false)}
+                className="text-gray-500 hover:text-gray-700 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          
+          <form onSubmit={handleAddVenue} className="p-6 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Space Name *</label>
+              <input
+                type="text"
+                value={newVenue.name}
+                onChange={(e) => setNewVenue(prev => ({ ...prev, name: e.target.value }))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Space Type *</label>
+              <select
+                value={newVenue.type}
+                onChange={(e) => setNewVenue(prev => ({ ...prev, type: e.target.value }))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              >
+                <option value="">Select space type</option>
+                {spaceTypes.map(type => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Price per Hour ($) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={newVenue.pricePerHour}
+                  onChange={(e) => setNewVenue(prev => ({ ...prev, pricePerHour: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Capacity (people) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={newVenue.capacity}
+                  onChange={(e) => setNewVenue(prev => ({ ...prev, capacity: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Location *</label>
+              <input
+                type="text"
+                value={newVenue.location}
+                onChange={(e) => setNewVenue(prev => ({ ...prev, location: e.target.value }))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <textarea
+                value={newVenue.description}
+                onChange={(e) => setNewVenue(prev => ({ ...prev, description: e.target.value }))}
+                rows="3"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Tell guests about your space..."
+              />
+            </div>
+            
+            {/* Event Categories */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Suitable For Events *</label>
+              <div className="grid grid-cols-2 gap-2">
+                {eventCategories.map(category => (
+                  <label key={category} className="flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={newVenue.eventCategories.includes(category)}
+                      onChange={() => toggleEventCategory(category)}
+                      className="mr-2"
+                    />
+                    <span className="text-sm">{category}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            
+            {/* Photo Upload Section */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Add Photos</label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                  id="photo-upload"
+                />
+                <label htmlFor="photo-upload" className="cursor-pointer">
+                  {photoPreview ? (
+                    <div className="mb-2">
+                      <img src={photoPreview} alt="Preview" className="mx-auto h-24 object-cover rounded" />
+                    </div>
+                  ) : (
+                    <div className="mb-2">
+                      <svg className="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                  )}
+                  <span className="text-sm text-gray-600">
+                    {photoPreview ? 'Click to change photo' : 'Click to upload a photo'}
+                  </span>
+                </label>
+                {photoPreview && (
+                  <button
+                    type="button"
+                    onClick={addPhotoToVenue}
+                    className="mt-2 bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 text-sm"
+                  >
+                    Add Photo
+                  </button>
+                )}
+              </div>
+              
+              {/* Added Photos Preview */}
+              {newVenue.photos.length > 0 && (
+                <div className="mt-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Added Photos ({newVenue.photos.length})</label>
+                  <div className="flex flex-wrap gap-2">
+                    {newVenue.photos.map((photo, index) => (
+                      <div key={index} className="relative">
+                        <img src={photo} alt={`Added ${index + 1}`} className="h-16 w-16 object-cover rounded border" />
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(index)}
+                          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <div className="flex gap-4 pt-4">
+              <button
+                type="button"
+                onClick={() => setShowAddSpaceForm(false)}
+                className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 font-medium"
+              >
+                Add Your Space
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  const BookingModal = ({ venue, onClose }) => {
+    const [bookingDetails, setBookingDetails] = useState({
+      eventName: '',
+      eventDate: '',
+      startTime: '',
+      endTime: '',
+      attendees: '',
+      contactEmail: 'writerjackrey@gmail.com',
+      contactPhone: '0717005857'
+    });
+
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      handleBookingSubmit(e);
+    };
+
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className="bg-white rounded-xl max-w-md w-full">
+          <div className="p-6 border-b">
+            <div className="flex justify-between items-center">
+              <h2 className="text-xl font-bold text-gray-800">Book {venue.name}</h2>
+              <button 
+                onClick={onClose}
+                className="text-gray-500 hover:text-gray-700 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Event Name *</label>
+              <input
+                type="text"
+                value={bookingDetails.eventName}
+                onChange={(e) => setBookingDetails(prev => ({ ...prev, eventName: e.target.value }))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Event Date *</label>
+                <input
+                  type="date"
+                  value={bookingDetails.eventDate}
+                  onChange={(e) => setBookingDetails(prev => ({ ...prev, eventDate: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Attendees</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={bookingDetails.attendees}
+                  onChange={(e) => setBookingDetails(prev => ({ ...prev, attendees: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Start Time *</label>
+                <input
+                  type="time"
+                  value={bookingDetails.startTime}
+                  onChange={(e) => setBookingDetails(prev => ({ ...prev, startTime: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">End Time *</label>
+                <input
+                  type="time"
+                  value={bookingDetails.endTime}
+                  onChange={(e) => setBookingDetails(prev => ({ ...prev, endTime: e.target.value }))}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  required
+                />
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Contact Email</label>
+              <input
+                type="email"
+                value={bookingDetails.contactEmail}
+                onChange={(e) => setBookingDetails(prev => ({ ...prev, contactEmail: e.target.value }))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Contact Phone</label>
+              <input
+                type="tel"
+                value={bookingDetails.contactPhone}
+                onChange={(e) => setBookingDetails(prev => ({ ...prev, contactPhone: e.target.value }))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            
+            <div className="bg-gray-50 p-3 rounded-lg">
+              <p className="text-sm text-gray-700">
+                <strong>Cost:</strong> ${venue.pricePerHour}/hour
+              </p>
+              <p className="text-sm text-gray-600 mt-1">
+                You'll be contacted at the provided details to confirm your booking.
+              </p>
+            </div>
+            
+            <div className="flex gap-4 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 font-medium"
+              >
+                Send Booking Request
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+              <h1 className="text-2xl font-bold text-indigo-600">SpaceHire</h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              <button 
+                onClick={() => setShowAddSpaceForm(true)}
+                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 font-medium"
+              >
+                List Your Space
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h1 className="text-3xl md:text-5xl font-bold mb-4">Rent Perfect Event Spaces by the Hour</h1>
+          <p className="text-lg md:text-xl mb-6 max-w-3xl mx-auto">
+            Churches, halls, clubs & more — book your ideal venue for weddings, parties, and special events
+          </p>
+          
+          {/* Search Bar */}
+          <div className="bg-white rounded-xl p-1 max-w-2xl mx-auto">
+            <div className="flex">
+              <input
+                type="text"
+                placeholder="Where are you looking for a space?"
+                className="flex-1 pl-4 pr-4 py-3 text-gray-700 focus:outline-none rounded-l-lg"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button className="bg-indigo-600 text-white px-6 py-3 rounded-r-lg hover:bg-indigo-700 font-semibold">
+                Search
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Filters Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="bg-white rounded-xl shadow-md p-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* Price Range */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Price: ${selectedFilters.priceRange[0]} - ${selectedFilters.priceRange[1]}</label>
+              <input
+                type="range"
+                min="0"
+                max="500"
+                value={selectedFilters.priceRange[1]}
+                onChange={(e) => handleFilterChange('priceRange', [selectedFilters.priceRange[0], parseInt(e.target.value)])}
+                className="w-full"
+              />
+            </div>
+            
+            {/* Capacity */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Minimum Capacity</label>
+              <select
+                value={selectedFilters.capacity}
+                onChange={(e) => handleFilterChange('capacity', e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none"
+              >
+                <option value="">Any</option>
+                <option value="25">25+</option>
+                <option value="50">50+</option>
+                <option value="100">100+</option>
+                <option value="150">150+</option>
+                <option value="200">200+</option>
+              </select>
+            </div>
+            
+            {/* Space Type */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Space Type</label>
+              <select
+                value={selectedFilters.spaceType}
+                onChange={(e) => handleFilterChange('spaceType', e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none"
+              >
+                <option value="">All Types</option>
+                {spaceTypes.map(type => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </select>
+            </div>
+            
+            {/* Event Category */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Event Type</label>
+              <select
+                value={selectedFilters.eventCategory}
+                onChange={(e) => handleFilterChange('eventCategory', e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none"
+              >
+                <option value="">All Events</option>
+                {eventCategories.map(category => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Results Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-xl font-bold text-gray-800">
+            {filteredVenues.length} Spaces Available
+          </h2>
+        </div>
+        
+        {filteredVenues.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredVenues.map((venue) => (
+              <div key={venue.id} className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
+                <img src={venue.photos[0]} alt={venue.name} className="w-full h-40 object-cover" />
+                
+                <div className="p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h3 className="font-bold text-gray-800">{venue.name}</h3>
+                      <p className="text-indigo-600 text-sm">{venue.type}</p>
+                    </div>
+                    {venue.reviews > 0 && (
+                      <div className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">
+                        ★ {venue.rating} ({venue.reviews})
+                      </div>
+                    )}
+                  </div>
+                  
+                  <p className="text-gray-600 text-sm mb-2 line-clamp-2">{venue.description}</p>
+                  
+                  <div className="text-gray-600 text-sm mb-2">
+                    📍 {venue.location}
+                  </div>
+                  
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="text-sm">👥 {venue.capacity} people</span>
+                    <span className="text-sm">⏰ {venue.availability}</span>
+                  </div>
+                  
+                  {/* Event Categories */}
+                  <div className="mb-3">
+                    <div className="flex flex-wrap gap-1">
+                      {venue.eventCategories.slice(0, 2).map((category, index) => (
+                        <span key={index} className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">
+                          {category}
+                        </span>
+                      ))}
+                      {venue.eventCategories.length > 2 && (
+                        <span className="text-gray-500 text-xs">+{venue.eventCategories.length - 2} more</span>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center">
+                    <div className="flex items-center">
+                      <span className="text-lg font-bold text-gray-800">${venue.pricePerHour}</span>
+                      <span className="text-gray-600 ml-1">/hour</span>
+                    </div>
+                    <button 
+                      onClick={() => handleBookNow(venue)}
+                      className="bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 text-sm font-medium"
+                    >
+                      Book Now
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <div className="text-6xl mb-4">🔍</div>
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">No spaces found</h3>
+            <p className="text-gray-600 mb-4">Try adjusting your filters or search terms</p>
+            <button 
+              onClick={() => setShowAddSpaceForm(true)}
+              className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 font-medium"
+            >
+              List Your Space
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-800 text-white py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="mb-2">Contact us: writerjackrey@gmail.com | 0717005857</p>
+          <p>&copy; 2026 SpaceHire. All rights reserved.</p>
+        </div>
+      </footer>
+
+      {/* Modals */}
+      {showAddSpaceForm && <AddSpaceForm />}
+      {bookingModal && <BookingModal venue={bookingModal} onClose={() => setBookingModal(null)} />}
+    </div>
+  );
+};
+
+export default App;
